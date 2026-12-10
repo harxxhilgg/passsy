@@ -11,13 +11,21 @@ interface SensitivePayload {
   password: string;
 }
 
-async function getAuthenticatedUser() {
+async function getAuthenticatedUser(request?: Request) {
   const cookieStore = await cookies();
   const supabase = createClient(cookieStore);
+
+  const authHeader = request?.headers.get("authorization");
+  const token = authHeader?.startsWith("Bearer ")
+    ? authHeader.slice(7)
+    : undefined;
+
   const {
     data: { user },
     error,
-  } = await supabase.auth.getUser();
+  } = token
+    ? await supabase.auth.getUser(token)
+    : await supabase.auth.getUser();
 
   if (error || !user) {
     return null;
@@ -25,9 +33,9 @@ async function getAuthenticatedUser() {
   return user;
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
-    const user = await getAuthenticatedUser();
+    const user = await getAuthenticatedUser(request);
     if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
@@ -75,7 +83,7 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
-    const user = await getAuthenticatedUser();
+    const user = await getAuthenticatedUser(request);
     if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
@@ -144,7 +152,7 @@ export async function POST(request: Request) {
 
 export async function PATCH(request: Request) {
   try {
-    const user = await getAuthenticatedUser();
+    const user = await getAuthenticatedUser(request);
     if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
@@ -155,14 +163,14 @@ export async function PATCH(request: Request) {
       email?: string;
       username?: string;
       password?: string;
+      isPinned?: boolean;
     };
 
     const id = body.id?.trim() ?? "";
-    const password = body.password ?? "";
 
-    if (!id || !password) {
+    if (!id) {
       return NextResponse.json(
-        { error: "Record id and password are required." },
+        { error: "Record id is required." },
         { status: 400 }
       );
     }
@@ -183,7 +191,17 @@ export async function PATCH(request: Request) {
       })
     );
 
+    const password = body.password ?? prevPayload.password;
+    if (!password) {
+      return NextResponse.json(
+        { error: "Password is required." },
+        { status: 400 }
+      );
+    }
+
     const site = body.site?.trim() || existing.site;
+    const isPinned =
+      typeof body.isPinned === "boolean" ? body.isPinned : existing.isPinned;
     const payload: SensitivePayload = {
       email: body.email?.trim() ?? prevPayload.email,
       username: body.username?.trim() ?? prevPayload.username ?? "",
@@ -199,6 +217,7 @@ export async function PATCH(request: Request) {
         ciphertext,
         iv,
         tag,
+        isPinned,
       },
     });
 
@@ -218,6 +237,47 @@ export async function PATCH(request: Request) {
     console.error("PATCH /api/ext/passwords error:", err);
     return NextResponse.json(
       { error: "Failed to update password." },
+      { status: 500 }
+    );
+  }
+}
+
+export async function DELETE(request: Request) {
+  try {
+    const user = await getAuthenticatedUser(request);
+    if (!user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const url = new URL(request.url);
+    let id = url.searchParams.get("id")?.trim() ?? "";
+    if (!id) {
+      const body = (await request.json().catch(() => ({}))) as { id?: string };
+      id = body.id?.trim() ?? "";
+    }
+
+    if (!id) {
+      return NextResponse.json(
+        { error: "Record id is required." },
+        { status: 400 }
+      );
+    }
+
+    const existing = await prisma.passwordRecord.findFirst({
+      where: { id, userId: user.id },
+    });
+
+    if (!existing) {
+      return NextResponse.json({ error: "Record not found." }, { status: 404 });
+    }
+
+    await prisma.passwordRecord.delete({ where: { id: existing.id } });
+
+    return NextResponse.json({ success: true, id: existing.id });
+  } catch (err) {
+    console.error("DELETE /api/ext/passwords error:", err);
+    return NextResponse.json(
+      { error: "Failed to delete password." },
       { status: 500 }
     );
   }
