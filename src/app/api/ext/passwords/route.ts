@@ -16,12 +16,16 @@ async function getAuthenticatedUser(request?: Request) {
   const supabase = createClient(cookieStore);
 
   const authHeader = request?.headers.get("authorization");
-  const token = authHeader?.startsWith("Bearer ") ? authHeader.slice(7) : undefined;
+  const token = authHeader?.startsWith("Bearer ")
+    ? authHeader.slice(7)
+    : undefined;
 
   const {
     data: { user },
     error,
-  } = token ? await supabase.auth.getUser(token) : await supabase.auth.getUser();
+  } = token
+    ? await supabase.auth.getUser(token)
+    : await supabase.auth.getUser();
 
   if (error || !user) {
     return null;
@@ -165,7 +169,10 @@ export async function PATCH(request: Request) {
     const id = body.id?.trim() ?? "";
 
     if (!id) {
-      return NextResponse.json({ error: "Record id is required." }, { status: 400 });
+      return NextResponse.json(
+        { error: "Record id is required." },
+        { status: 400 }
+      );
     }
 
     const existing = await prisma.passwordRecord.findFirst({
@@ -186,11 +193,15 @@ export async function PATCH(request: Request) {
 
     const password = body.password ?? prevPayload.password;
     if (!password) {
-      return NextResponse.json({ error: "Password is required." }, { status: 400 });
+      return NextResponse.json(
+        { error: "Password is required." },
+        { status: 400 }
+      );
     }
 
     const site = body.site?.trim() || existing.site;
-    const isPinned = typeof body.isPinned === "boolean" ? body.isPinned : existing.isPinned;
+    const isPinned =
+      typeof body.isPinned === "boolean" ? body.isPinned : existing.isPinned;
     const payload: SensitivePayload = {
       email: body.email?.trim() ?? prevPayload.email,
       username: body.username?.trim() ?? prevPayload.username ?? "",
@@ -246,7 +257,10 @@ export async function DELETE(request: Request) {
     }
 
     if (!id) {
-      return NextResponse.json({ error: "Record id is required." }, { status: 400 });
+      return NextResponse.json(
+        { error: "Record id is required." },
+        { status: 400 }
+      );
     }
 
     const existing = await prisma.passwordRecord.findFirst({
