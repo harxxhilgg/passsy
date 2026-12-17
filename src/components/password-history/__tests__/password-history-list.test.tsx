@@ -22,7 +22,7 @@ describe("PasswordHistoryList", () => {
         {
           id: "act-1",
           site: "github.com",
-          action: "saved",
+          action: "added",
           timestamp: new Date().toISOString(),
         },
         {
@@ -39,7 +39,7 @@ describe("PasswordHistoryList", () => {
     render(<PasswordHistoryList />);
 
     expect(screen.getByText("github.com")).toBeInTheDocument();
-    expect(screen.getByText("Saved")).toBeInTheDocument();
+    expect(screen.getByText("Added")).toBeInTheDocument();
     expect(screen.getByText("netflix.com")).toBeInTheDocument();
     expect(screen.getByText("Deleted")).toBeInTheDocument();
   });
@@ -50,13 +50,13 @@ describe("PasswordHistoryList", () => {
         {
           id: "act-1",
           site: "github.com",
-          action: "saved",
+          action: "added",
           timestamp: new Date().toISOString(),
         },
         {
           id: "act-2",
           site: "spotify.com",
-          action: "saved",
+          action: "added",
           timestamp: new Date().toISOString(),
         },
       ],
@@ -83,7 +83,7 @@ describe("PasswordHistoryList", () => {
         {
           id: "act-1",
           site: "github.com",
-          action: "saved",
+          action: "added",
           timestamp: new Date().toISOString(),
         },
       ],
@@ -92,7 +92,7 @@ describe("PasswordHistoryList", () => {
     render(<PasswordHistoryList />);
 
     const removeBtn = screen.getByRole("button", {
-      name: /remove github.com saved entry/i,
+      name: /remove github.com added entry/i,
     });
     fireEvent.click(removeBtn);
 
@@ -100,7 +100,7 @@ describe("PasswordHistoryList", () => {
     expect(screen.getByText("Delete log entry?")).toBeInTheDocument();
 
     expect(
-      screen.getByText(/Are you sure you want to delete this saved event for/i)
+      screen.getByText(/Are you sure you want to delete this added event for/i)
     ).toBeInTheDocument();
 
     // Confirm deletion
@@ -117,7 +117,7 @@ describe("PasswordHistoryList", () => {
         {
           id: "act-1",
           site: "github.com",
-          action: "saved",
+          action: "added",
           timestamp: new Date().toISOString(),
         },
       ],

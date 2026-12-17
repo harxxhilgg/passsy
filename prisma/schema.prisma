@@ -19,3 +19,15 @@ model PasswordRecord {
 
   @@index([userId])
 }
+
+model ActivityLog {
+  id             String   @id @default(uuid())
+  userId         String
+  recordId       String?
+  site           String
+  action         String
+  passwordLength Int      @default(0)
+  createdAt      DateTime @default(now())
+
+  @@index([userId, createdAt(sort: Desc)])
+}

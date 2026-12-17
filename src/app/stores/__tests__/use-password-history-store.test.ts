@@ -9,20 +9,20 @@ describe("usePasswordHistoryStore", () => {
   it("adds activity entries with site and action", () => {
     const { addActivity } = usePasswordHistoryStore.getState();
 
-    addActivity({ site: "github.com", action: "saved" });
+    addActivity({ site: "github.com", action: "added" });
     const history = usePasswordHistoryStore.getState().history;
 
     expect(history).toHaveLength(1);
     expect(history[0].site).toBe("github.com");
-    expect(history[0].action).toBe("saved");
+    expect(history[0].action).toBe("added");
     expect(history[0].timestamp).toBeDefined();
   });
 
   it("does not add consecutive identical activity within 2 seconds", () => {
     const { addActivity } = usePasswordHistoryStore.getState();
 
-    addActivity({ site: "google.com", action: "saved" });
-    addActivity({ site: "google.com", action: "saved" });
+    addActivity({ site: "google.com", action: "added" });
+    addActivity({ site: "google.com", action: "added" });
 
     expect(usePasswordHistoryStore.getState().history).toHaveLength(1);
   });
@@ -41,8 +41,8 @@ describe("usePasswordHistoryStore", () => {
   it("removes activity entry by id", () => {
     const { addActivity, removeActivity } = usePasswordHistoryStore.getState();
 
-    addActivity({ site: "site1.com", action: "saved" });
-    addActivity({ site: "site2.com", action: "saved" });
+    addActivity({ site: "site1.com", action: "added" });
+    addActivity({ site: "site2.com", action: "added" });
 
     const idToRemove = usePasswordHistoryStore.getState().history[0].id;
     removeActivity(idToRemove);
@@ -56,8 +56,8 @@ describe("usePasswordHistoryStore", () => {
   it("clears entire history", () => {
     const { addActivity, clearHistory } = usePasswordHistoryStore.getState();
 
-    addActivity({ site: "site1.com", action: "saved" });
-    addActivity({ site: "site2.com", action: "saved" });
+    addActivity({ site: "site1.com", action: "added" });
+    addActivity({ site: "site2.com", action: "added" });
     expect(usePasswordHistoryStore.getState().history).toHaveLength(2);
 
     clearHistory();
