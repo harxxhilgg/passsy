@@ -119,7 +119,7 @@ export function AddPassDialog({
       addRecord(res.record);
       usePasswordHistoryStore.getState().addActivity({
         site: res.record.site,
-        action: "saved",
+        action: "added",
         timestamp: res.record.createdAt,
       });
       form.reset();

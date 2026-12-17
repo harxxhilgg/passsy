@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-export type ActivityAction = "saved" | "deleted" | "updated";
+export type ActivityAction = "added" | "deleted" | "updated";
 
 export type PasswordActivityEntry = {
   id: string;
@@ -12,6 +12,8 @@ export type PasswordActivityEntry = {
 
 type PasswordHistoryStore = {
   history: PasswordActivityEntry[];
+  isSyncing: boolean;
+  syncHistory: () => Promise<void>;
   addActivity: (entry: {
     site: string;
     action: ActivityAction;
@@ -38,6 +40,44 @@ export const usePasswordHistoryStore = create<PasswordHistoryStore>()(
   persist(
     (set) => ({
       history: [],
+      isSyncing: false,
+      syncHistory: async () => {
+        if (typeof fetch !== "function") return;
+        set({ isSyncing: true });
+        try {
+          const response = await fetch("/api/ext/history", {
+            method: "GET",
+            cache: "no-store",
+          });
+          if (!response.ok) {
+            set({ isSyncing: false });
+            return;
+          }
+          const data = (await response.json()) as {
+            activities?: {
+              id: string;
+              site: string;
+              action: ActivityAction;
+              timestamp: string;
+            }[];
+          };
+          if (Array.isArray(data.activities)) {
+            set({
+              history: data.activities.map((item) => ({
+                id: item.id,
+                site: item.site,
+                action: item.action,
+                timestamp: item.timestamp,
+              })),
+              isSyncing: false,
+            });
+            return;
+          }
+        } catch {
+          // Ignore network errors and keep cached local history
+        }
+        set({ isSyncing: false });
+      },
       addActivity: ({ site, action, timestamp }) => {
         const trimmedSite = site?.trim();
         if (!trimmedSite) return;
@@ -69,11 +109,24 @@ export const usePasswordHistoryStore = create<PasswordHistoryStore>()(
           };
         });
       },
-      removeActivity: (id: string) =>
+      removeActivity: (id: string) => {
         set((state) => ({
           history: state.history.filter((entry) => entry.id !== id),
-        })),
-      clearHistory: () => set({ history: [] }),
+        }));
+        if (typeof fetch === "function") {
+          void fetch(`/api/ext/history?id=${encodeURIComponent(id)}`, {
+            method: "DELETE",
+          }).catch(() => {});
+        }
+      },
+      clearHistory: () => {
+        set({ history: [] });
+        if (typeof fetch === "function") {
+          void fetch("/api/ext/history?all=true", {
+            method: "DELETE",
+          }).catch(() => {});
+        }
+      },
       seedFromExistingRecords: (records) => {
         if (!records || records.length === 0) return;
 
@@ -84,13 +137,13 @@ export const usePasswordHistoryStore = create<PasswordHistoryStore>()(
 
           const newEntries: PasswordActivityEntry[] = [];
           for (const rec of records) {
-            const key = `${rec.site.trim().toLowerCase()}-saved`;
+            const key = `${rec.site.trim().toLowerCase()}-added`;
             if (!existingKeys.has(key)) {
               existingKeys.add(key);
               newEntries.push({
                 id: generateId(),
                 site: rec.site.trim(),
-                action: "saved",
+                action: "added",
                 timestamp: rec.createdAt || new Date().toISOString(),
               });
             }

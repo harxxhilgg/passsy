@@ -40,6 +40,7 @@ export function PasswordHistoryList() {
     (state) => state.removeActivity
   );
   const clearHistory = usePasswordHistoryStore((state) => state.clearHistory);
+  const syncHistory = usePasswordHistoryStore((state) => state.syncHistory);
   const seedFromExistingRecords = usePasswordHistoryStore(
     (state) => state.seedFromExistingRecords
   );
@@ -49,13 +50,13 @@ export function PasswordHistoryList() {
   const [itemToDelete, setItemToDelete] =
     useState<PasswordActivityEntry | null>(null);
 
-  // Auto-seed existing saved records if user already has saved passwords
   useEffect(() => {
+    void syncHistory();
     const savedRecords = useSaveDataStore.getState().records;
     if (savedRecords && savedRecords.length > 0) {
       seedFromExistingRecords(savedRecords);
     }
-  }, [seedFromExistingRecords]);
+  }, [seedFromExistingRecords, syncHistory]);
 
   // Filter history by search query
   const filteredHistory = useMemo(() => {
@@ -210,15 +211,15 @@ export function PasswordHistoryList() {
                 <span
                   className={cn(
                     "inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-medium",
-                    item.action === "saved"
+                    item.action === "added"
                       ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-500 dark:text-emerald-400"
                       : item.action === "deleted"
                         ? "border-red-500/20 bg-red-500/10 text-red-500 dark:text-red-400"
                         : "border-amber-500/20 bg-amber-500/10 text-amber-500 dark:text-amber-400"
                   )}
                 >
-                  {item.action === "saved"
-                    ? "Saved"
+                  {item.action === "added"
+                    ? "Added"
                     : item.action === "deleted"
                       ? "Deleted"
                       : "Updated"}

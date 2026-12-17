@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
+import { logServerActivity } from "@/lib/activity-log";
 import { prisma } from "@/lib/prisma";
 import { decryptText, encryptText } from "@/lib/crypto";
 import { createClient } from "@/utils/supabase/server";
@@ -126,6 +127,14 @@ export async function POST(request: Request) {
       },
     });
 
+    await logServerActivity({
+      userId: user.id,
+      recordId: record.id,
+      site: record.site,
+      action: "added",
+      passwordLength: payload.password.length,
+    });
+
     return NextResponse.json(
       {
         record: {
@@ -221,6 +230,21 @@ export async function PATCH(request: Request) {
       },
     });
 
+    if (
+      body.site !== undefined ||
+      body.email !== undefined ||
+      body.username !== undefined ||
+      body.password !== undefined
+    ) {
+      await logServerActivity({
+        userId: user.id,
+        recordId: updated.id,
+        site: updated.site,
+        action: "updated",
+        passwordLength: payload.password.length,
+      });
+    }
+
     return NextResponse.json({
       record: {
         id: updated.id,
@@ -272,6 +296,28 @@ export async function DELETE(request: Request) {
     }
 
     await prisma.passwordRecord.delete({ where: { id: existing.id } });
+
+    let passwordLength = 0;
+    try {
+      const prevPayload: SensitivePayload = JSON.parse(
+        decryptText({
+          ciphertext: existing.ciphertext,
+          iv: existing.iv,
+          tag: existing.tag,
+        })
+      );
+      passwordLength = prevPayload.password?.length ?? 0;
+    } catch {
+      // Ignore decrypt failure when logging deletion
+    }
+
+    await logServerActivity({
+      userId: user.id,
+      recordId: existing.id,
+      site: existing.site,
+      action: "deleted",
+      passwordLength,
+    });
 
     return NextResponse.json({ success: true, id: existing.id });
   } catch (err) {
